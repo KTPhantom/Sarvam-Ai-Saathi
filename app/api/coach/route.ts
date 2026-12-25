@@ -67,7 +67,9 @@ async function respond(
   try {
     if (!missing.length) return { ...(await ask(system, answer, ["feedback"], 400)), hint: "" };
     const { feedback, hint } = await ask(system, answer, ["feedback", "hint"], 400);
-    const [toldByFeedback, toldByHint] = await Promise.all([givesAway(feedback, missing), givesAway(hint, missing)]);
+    // Feedback may only name what was just explained, not call another idea missing.
+    const others = plan.points.filter((p) => !fresh.includes(p));
+    const [toldByFeedback, toldByHint] = await Promise.all([givesAway(feedback, others), givesAway(hint, missing)]);
     return {
       feedback: toldByFeedback.length ? lines[language].heard : feedback,
       hint: toldByHint.length ? lines[language].nudge : hint,

@@ -1,6 +1,6 @@
 # Saathi
 
-The friend on the call, for days when nobody's free.
+**Don't be a parrot. Teach one.**
 
 Saathi keeps you company while you study, then asks you to explain the topic back. It speaks Hinglish, Hindi and English. It gives hints instead of answers, and shows the answer only once you have explained every idea or used four tries.
 
@@ -14,6 +14,16 @@ Built for the Sarvam Year-End Hackathon.
 4. Each idea is marked "You explained this" or "Shown to you". Unfinished topics come back on the home screen.
 
 The halfway whisper stops after five sessions. The aim is to need it less.
+
+## The parrot
+
+In India, someone who memorises without understanding is called a *rattu tota*, a cramming parrot. Saathi turns that around: it is the parrot you teach.
+
+- While you study, it reads its own book on a branch, sitting where the clock's colon would be, and a printed sun climbs behind it.
+- When you speak, it leans in. When it speaks, its beak follows the loudness of the voice.
+- Each idea you explain earns it a green chilli.
+
+The look comes from Indian matchbox labels and truck art: flat inks, sunbursts, halftone dots, zigzag borders. The parrot is built in code with Three.js, so there are no model files. It runs at 30 frames a second to save battery, holds still if your device asks for reduced motion, and the app works the same without 3D.
 
 ## Sarvam products
 
@@ -48,6 +58,7 @@ npm run typecheck
 ## Code map
 
 - `app/study/`: the three screens, the voice and the recorder
+- `app/study/parrot.ts`: the 3D parrot
 - `app/api/`: `plan`, `doubt`, `coach`, `stt`, `tts`
 - `lib/grade.ts`: every question put to Prism
 - `lib/score.ts`: threshold, passing and reveal rules

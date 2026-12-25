@@ -16,7 +16,7 @@ export function useRecorder({ language, onStart, onText, onError }: Options) {
   const [state, setState] = useState<"idle" | "recording" | "writing">("idle");
   const [left, setLeft] = useState(LIMIT_SECONDS);
   const recorder = useRef<MediaRecorder | null>(null);
-  const button = useRef<HTMLButtonElement | null>(null);
+  const meter = useRef<HTMLDivElement | null>(null);
   const gone = useRef(false);
 
   useEffect(() => {
@@ -38,8 +38,8 @@ export function useRecorder({ language, onStart, onText, onError }: Options) {
     };
   }, []);
 
-  // Drives the ring around the button, so the learner can see they are being heard.
-  function meter(stream: MediaStream) {
+  // Drives the ring and bars around the button, so the learner can see they are being heard.
+  function listen(stream: MediaStream) {
     const context = new AudioContext();
     const analyser = context.createAnalyser();
     analyser.fftSize = 512;
@@ -49,13 +49,13 @@ export function useRecorder({ language, onStart, onText, onError }: Options) {
     const draw = () => {
       analyser.getByteTimeDomainData(samples);
       const peak = samples.reduce((max, s) => Math.max(max, Math.abs(s - 128)), 0);
-      button.current?.style.setProperty("--level", Math.min(1, peak / 64).toFixed(2));
+      meter.current?.style.setProperty("--level", Math.min(1, peak / 64).toFixed(2));
       frame = requestAnimationFrame(draw);
     };
     draw();
     return () => {
       cancelAnimationFrame(frame);
-      button.current?.style.removeProperty("--level");
+      meter.current?.style.removeProperty("--level");
       void context.close();
     };
   }
@@ -80,7 +80,7 @@ export function useRecorder({ language, onStart, onText, onError }: Options) {
     }
     const chunks: Blob[] = [];
     const rec = new MediaRecorder(stream);
-    const stopMeter = meter(stream);
+    const stopMeter = listen(stream);
     rec.ondataavailable = (e) => chunks.push(e.data);
     rec.onstop = async () => {
       stopMeter();
@@ -107,5 +107,5 @@ export function useRecorder({ language, onStart, onText, onError }: Options) {
     setState("recording");
   }
 
-  return { state, left, toggle, button };
+  return { state, left, toggle, meter };
 }

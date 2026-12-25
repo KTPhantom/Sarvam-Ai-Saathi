@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { motion } from "motion/react";
+import { useEffect, useState } from "react";
 import { MAX_ATTEMPTS } from "../../lib/score";
+import Chillies from "./Chillies";
 import { call, type Reply, type Session } from "./client";
-import { Check, Mic, Speaker, Stop } from "./icons";
+import { Check, Speaker } from "./icons";
+import Speak from "./Speak";
 import { useRecorder } from "./useRecorder";
 import type { Voice } from "./useVoice";
 
@@ -10,11 +13,13 @@ type Turn = { said: string; reply: Reply };
 type Props = {
   session: Session;
   voice: Voice;
+  onListening: (on: boolean) => void;
+  onProgress: (earned: number) => void;
   onDone: (explained: number) => void;
   onLeave: () => void;
 };
 
-export default function TeachBack({ session, voice, onDone, onLeave }: Props) {
+export default function TeachBack({ session, voice, onListening, onProgress, onDone, onLeave }: Props) {
   const { plan, language } = session;
   const [answer, setAnswer] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -30,6 +35,9 @@ export default function TeachBack({ session, voice, onDone, onLeave }: Props) {
     onText: (text) => setAnswer((old) => (old.trim() ? `${old.trim()} ${text}` : text).slice(0, 1500)),
     onError: setError,
   });
+
+  const listening = recorder.state === "recording";
+  useEffect(() => onListening(listening), [listening, onListening]);
 
   const last = turns.at(-1)?.reply;
   const covered = last?.covered ?? [];
@@ -50,6 +58,7 @@ export default function TeachBack({ session, voice, onDone, onLeave }: Props) {
       });
       setTurns([...turns, { said: answer, reply }]);
       setAnswer("");
+      onProgress(reply.covered.length);
       if (reply.passed || reply.revealed) onDone(reply.covered.length);
       void voice.say([reply.feedback, reply.hint].filter(Boolean).join(" "), language, reply.passed ? "happy" : "plain");
     } catch (e) {
@@ -66,105 +75,99 @@ export default function TeachBack({ session, voice, onDone, onLeave }: Props) {
         ? "Writing down what you said…"
         : checking
           ? "Thinking about what you said…"
-          : "Book closed? Explain it in your own words.";
+          : "Book closed? Teach me in your own words.";
 
   return (
-    <main>
-      <p className="topic">{session.topic}</p>
-      <h1 className="question">{plan.question}</h1>
-      <button className="quiet" disabled={locked} onClick={() => voice.say(plan.question, language)}>
-        <Speaker /> Hear the question
-      </button>
-
-      <div className="progress">
-        <div aria-hidden="true">
-          {Array.from({ length: plan.total }, (_, i) => (
-            <i key={i} className={i < covered.length ? "on" : ""} />
-          ))}
+    <main className="lesson">
+      <aside>
+        <div className="stage" data-stage="" />
+        <Chillies earned={covered.length} total={plan.total} />
+      </aside>
+      <div className="page">
+        <div className="ask">
+          <p className="topic">{session.topic}</p>
+          <h1 className="question">{plan.question}</h1>
+          <button className="quiet" disabled={locked} onClick={() => voice.say(plan.question, language)}>
+            <Speaker /> Hear the question
+          </button>
         </div>
-        <p>
-          {covered.length} of {plan.total} ideas explained
-        </p>
+
+        <ol className="turns" aria-live="polite">
+          {turns.map(({ said, reply }, i) => (
+            <motion.li key={i} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+              <p className="said">{said}</p>
+              <p>{reply.feedback}</p>
+              {reply.hint && <p className="hint">{reply.hint}</p>}
+            </motion.li>
+          ))}
+        </ol>
+
+        {done ? (
+          <motion.section className="verdict" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
+            <h2>{last.passed ? "I get it now. You explained all of it." : "Here is the rest of it."}</h2>
+            <p>{last.answer}</p>
+            <ul className="ideas">
+              {last.points.map((point, i) => {
+                const mine = covered.includes(i + 1);
+                return (
+                  <motion.li
+                    key={i}
+                    className={mine ? "mine" : ""}
+                    initial={{ opacity: 0, x: -12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.25 + i * 0.14 }}
+                  >
+                    {mine && <Check />}
+                    <span>
+                      {point} <em>{mine ? "You explained this" : "Shown to you"}</em>
+                    </span>
+                  </motion.li>
+                );
+              })}
+            </ul>
+            <div className="actions">
+              <button className="primary" onClick={onLeave}>
+                Finish
+              </button>
+            </div>
+          </motion.section>
+        ) : (
+          <section>
+            <Speak recorder={recorder} label="Speak your answer" busy={checking}>
+              {status}
+            </Speak>
+            <label htmlFor="answer">Your explanation</label>
+            <textarea
+              id="answer"
+              rows={3}
+              value={answer}
+              maxLength={1500}
+              disabled={locked}
+              placeholder="Or type here. You can fix the transcript before sending."
+              onChange={(e) => setAnswer(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void submit();
+              }}
+            />
+            <div className="actions">
+              <button className="primary" disabled={locked || !answer.trim()} onClick={submit}>
+                Check my explanation
+              </button>
+              <span>
+                Try {turns.length + 1} of {MAX_ATTEMPTS}
+              </span>
+              <button className="quiet" disabled={locked} onClick={onLeave}>
+                Leave
+              </button>
+            </div>
+          </section>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
-
-      <ol className="turns" aria-live="polite">
-        {turns.map(({ said, reply }, i) => (
-          <li key={i}>
-            <p className="said">{said}</p>
-            <p>{reply.feedback}</p>
-            {reply.hint && <p className="hint">{reply.hint}</p>}
-          </li>
-        ))}
-      </ol>
-
-      {done ? (
-        <section className="verdict">
-          <h2>{last.passed ? "You explained all of it." : "Here is the rest of it."}</h2>
-          <p>{last.answer}</p>
-          <ul className="ideas">
-            {last.points.map((point, i) => {
-              const mine = covered.includes(i + 1);
-              return (
-                <li key={i} className={mine ? "mine" : ""}>
-                  {mine && <Check />}
-                  <span>
-                    {point} <em>{mine ? "You explained this" : "Shown to you"}</em>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="actions">
-            <button className="primary" onClick={onLeave}>
-              Finish
-            </button>
-          </div>
-        </section>
-      ) : (
-        <section>
-          <div className="speak">
-            <button
-              ref={recorder.button}
-              className={recorder.state === "recording" ? "mic live" : "mic"}
-              disabled={checking || recorder.state === "writing"}
-              onClick={recorder.toggle}
-              aria-label={recorder.state === "recording" ? "Stop recording" : "Speak your answer"}
-            >
-              {recorder.state === "recording" ? <Stop /> : <Mic />}
-            </button>
-            <p role="status">{status}</p>
-          </div>
-          <label htmlFor="answer">Your explanation</label>
-          <textarea
-            id="answer"
-            rows={3}
-            value={answer}
-            maxLength={1500}
-            disabled={locked}
-            placeholder="Or type here. You can fix the transcript before sending."
-            onChange={(e) => setAnswer(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void submit();
-            }}
-          />
-          <div className="actions">
-            <button className="primary" disabled={locked || !answer.trim()} onClick={submit}>
-              Check my explanation
-            </button>
-            <span>
-              Try {turns.length + 1} of {MAX_ATTEMPTS}
-            </span>
-            <button className="quiet" disabled={locked} onClick={onLeave}>
-              Leave
-            </button>
-          </div>
-        </section>
-      )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
     </main>
   );
 }
