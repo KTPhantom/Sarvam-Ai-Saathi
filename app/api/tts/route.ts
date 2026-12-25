@@ -1,4 +1,5 @@
 import { languages, toLanguage } from "../../../lib/languages";
+import { limited } from "../../../lib/limit";
 import { failure, sarvam } from "../../../lib/sarvam";
 
 // Bulbul v4 Pro takes at most 500 characters, emotion tag included.
@@ -6,6 +7,9 @@ const PRO_LIMIT = 500;
 const tags: Record<string, string> = { whisper: "<whisper>", happy: "<happy>" };
 
 export async function POST(request: Request) {
+  const blocked = limited(request, "tts");
+  if (blocked) return blocked;
+
   try {
     const { text, language, mood } = await request.json();
     if (typeof text !== "string" || !text.trim() || text.length > 600) {

@@ -1,9 +1,13 @@
 import { languages, toLanguage } from "../../../lib/languages";
+import { limited } from "../../../lib/limit";
 import { failure, sarvam } from "../../../lib/sarvam";
 
 const MAX_BYTES = 2_000_000;
 
 export async function POST(request: Request) {
+  const blocked = limited(request, "stt");
+  if (blocked) return blocked;
+
   try {
     const input = await request.formData();
     const audio = input.get("audio");

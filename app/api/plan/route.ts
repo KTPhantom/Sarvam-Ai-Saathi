@@ -1,11 +1,15 @@
 import { grade, sound } from "../../../lib/grade";
 import { languages, toLanguage } from "../../../lib/languages";
+import { limited } from "../../../lib/limit";
 import { lines } from "../../../lib/lines";
 import { ask, failure } from "../../../lib/sarvam";
 import { text } from "../../../lib/score";
 import { seal } from "../../../lib/vault";
 
 export async function POST(request: Request) {
+  const blocked = limited(request, "plan");
+  if (blocked) return blocked;
+
   try {
     const body = await request.json();
     const topic = text(body.topic).slice(0, 120);

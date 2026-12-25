@@ -55,6 +55,23 @@ npm test
 npm run typecheck
 ```
 
+## Deploy on Vercel
+
+1. Import this repository at [vercel.com/new](https://vercel.com/new).
+2. Add the environment variable `SARVAM_API_KEY`. `DAILY_LIMIT` is optional.
+3. Deploy, then open the link on a phone and allow the microphone.
+4. In the project, open **Firewall → Configure → New Rule**. If the request path starts with `/api/`, rate limit by IP address: 200 requests per 10 minutes. Save, review and publish.
+
+### Rate limits
+
+Every API call costs Sarvam credits, so `lib/limit.ts` caps each visitor per 10 minutes:
+
+| Plans | Doubts | Checks | Recordings | Spoken lines |
+|---|---|---|---|---|
+| 12 | 40 | 40 | 60 | 90 |
+
+It also stops after `DAILY_LIMIT` calls in a day (3000 by default). These counts live in memory, so each server instance keeps its own and a restart clears them. The firewall rule in step 4 covers that gap.
+
 ## Code map
 
 - `app/study/`: the three screens, the voice and the recorder
@@ -64,6 +81,7 @@ npm run typecheck
 - `lib/score.ts`: threshold, passing and reveal rules
 - `lib/presence.ts`: when the partner may speak
 - `lib/lines.ts`: what it says during a session
+- `lib/limit.ts`: how many calls each visitor may make
 - `lib/vault.ts`: encrypts the answer key, because the browser carries it between requests
 
 ## Limits
@@ -71,4 +89,5 @@ npm run typecheck
 - The question and ideas are generated. The fact check catches many errors, not all. Paste notes for anything that matters.
 - The 0.6 marking threshold was picked on 20 hand-labelled answers (2 mistakes in 60 marks), so treat it as a starting point.
 - One recording is at most 29 seconds. Several can be added to one answer.
-- History lives in one browser. There are no accounts and no rate limiting yet.
+- History lives in one browser. There are no accounts.
+- Visitors on one network share an address, so they share its rate limits. A whole classroom on one Wi-Fi may reach them.

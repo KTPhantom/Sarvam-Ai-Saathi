@@ -63,5 +63,8 @@ export async function ask<K extends string>(
 
 export function failure(error: unknown) {
   console.error(error);
+  if (String(error).includes("failed (429)")) {
+    return Response.json({ error: "Saathi is very busy. Please try again in a minute." }, { status: 503 });
+  }
   return Response.json({ error: "Something went wrong. Please try again." }, { status: 502 });
 }

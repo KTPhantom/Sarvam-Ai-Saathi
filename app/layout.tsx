@@ -14,7 +14,8 @@ const modak = Modak({ subsets: ["latin", "devanagari"], weight: "400", variable:
 
 export const metadata: Metadata = {
   title: "Saathi",
-  description: "A study partner that keeps you company, then asks you to explain what you learned",
+  description: "Don't be a parrot. Teach one. A voice study partner in Hinglish, Hindi and English.",
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#ffb21e" };
