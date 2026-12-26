@@ -2,7 +2,7 @@ import { grade, sound } from "../../../lib/grade";
 import { languages, toLanguage } from "../../../lib/languages";
 import { limited } from "../../../lib/limit";
 import { lines } from "../../../lib/lines";
-import { ask, failure } from "../../../lib/sarvam";
+import { ask, BACKUP, failure, WRITER } from "../../../lib/sarvam";
 import { text } from "../../../lib/score";
 import { seal } from "../../../lib/vault";
 
@@ -29,12 +29,13 @@ export async function POST(request: Request) {
     ].join("\n");
 
     // A plan is only fair if it is true and its own answer would earn every mark.
-    const attempt = async () => {
+    const attempt = async (models: [string, string]) => {
       const plan = await ask(
         system,
         `Topic: ${topic}${notes ? `\n\nNotes:\n${notes}` : ""}`,
         ["question", "idea1", "idea2", "idea3", "answer"],
         1200,
+        models,
       );
       const ideas = [plan.idea1, plan.idea2, plan.idea3];
       const [earned, isSound] = await Promise.all([
@@ -43,9 +44,10 @@ export async function POST(request: Request) {
       ]);
       return { ...plan, points: isSound ? earned.map((n) => ideas[n - 1]) : [] };
     };
-    let plan = await attempt();
+    let plan = await attempt([WRITER, BACKUP]);
     if (plan.points.length < 3) {
-      const second = await attempt();
+      // A different model is less likely to repeat the same mistake.
+      const second = await attempt([BACKUP, WRITER]);
       if (second.points.length > plan.points.length) plan = second;
     }
     const { question, answer, points } = plan;

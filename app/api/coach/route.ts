@@ -3,7 +3,7 @@ import { languages, toLanguage } from "../../../lib/languages";
 import { limited } from "../../../lib/limit";
 import { lines } from "../../../lib/lines";
 import { ask, failure } from "../../../lib/sarvam";
-import { ideaNumbers, judge, text } from "../../../lib/score";
+import { ideaNumbers, judge, MAX_ANSWER, text } from "../../../lib/score";
 import { type AnswerKey, unseal } from "../../../lib/vault";
 
 export async function POST(request: Request) {
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const plan = unseal(body.sealed);
-    const answer = text(body.answer).slice(0, 1500);
+    const answer = text(body.answer).slice(0, MAX_ANSWER);
     const attempt = Number.isInteger(body.attempt) ? body.attempt : 1;
     const language = toLanguage(body.language);
     if (!plan) return Response.json({ error: "This session has expired. Start a new one." }, { status: 400 });

@@ -1,20 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import type { LanguageId } from "../../lib/languages";
+import { clock } from "../../lib/presence";
 import { call } from "./client";
 
-// The speech-to-text endpoint accepts at most 30 seconds.
-const LIMIT_SECONDS = 29;
+// Speech to text accepts at most 30 seconds. Dictate takes far longer; three minutes is plenty for one explanation.
+const SHORT_SECONDS = 29;
+const LONG_SECONDS = 180;
 
 type Options = {
   language: LanguageId;
+  /** Set for a long explanation: the topic helps Dictate spell it right. */
+  topic?: string;
   onStart: () => void;
   onText: (text: string) => void;
   onError: (message: string) => void;
 };
 
-export function useRecorder({ language, onStart, onText, onError }: Options) {
+export function useRecorder({ language, topic, onStart, onText, onError }: Options) {
+  const limit = topic ? LONG_SECONDS : SHORT_SECONDS;
   const [state, setState] = useState<"idle" | "recording" | "writing">("idle");
-  const [left, setLeft] = useState(LIMIT_SECONDS);
+  const [left, setLeft] = useState(limit);
   const recorder = useRef<MediaRecorder | null>(null);
   const meter = useRef<HTMLDivElement | null>(null);
   const gone = useRef(false);
@@ -23,12 +28,12 @@ export function useRecorder({ language, onStart, onText, onError }: Options) {
     if (state !== "recording") return;
     const started = Date.now();
     const tick = setInterval(() => {
-      const remaining = LIMIT_SECONDS - Math.floor((Date.now() - started) / 1000);
+      const remaining = limit - Math.floor((Date.now() - started) / 1000);
       setLeft(Math.max(0, remaining));
       if (remaining <= 0 && recorder.current?.state === "recording") recorder.current.stop();
     }, 250);
     return () => clearInterval(tick);
-  }, [state]);
+  }, [state, limit]);
 
   useEffect(() => {
     gone.current = false;
@@ -79,7 +84,7 @@ export function useRecorder({ language, onStart, onText, onError }: Options) {
       return;
     }
     const chunks: Blob[] = [];
-    const rec = new MediaRecorder(stream);
+    const rec = new MediaRecorder(stream, { audioBitsPerSecond: 32_000 }); // Clear for speech, and small to upload.
     const stopMeter = listen(stream);
     rec.ondataavailable = (e) => chunks.push(e.data);
     rec.onstop = async () => {
@@ -91,7 +96,10 @@ export function useRecorder({ language, onStart, onText, onError }: Options) {
         const form = new FormData();
         form.append("audio", new Blob(chunks, { type: rec.mimeType }));
         form.append("language", language);
-        const { transcript } = await call<{ transcript: string }>("/api/stt", form);
+        if (topic) form.append("topic", topic);
+        const send = () => call<{ transcript: string }>(topic ? "/api/dictate" : "/api/stt", form);
+        // Nobody should have to repeat a long explanation because of one network hiccup.
+        const { transcript } = await (topic ? send().catch(send) : send());
         if (gone.current) return;
         if (transcript.trim()) onText(transcript.trim());
         else onError("No words came through. Try again, a little closer to the mic.");
@@ -103,9 +111,9 @@ export function useRecorder({ language, onStart, onText, onError }: Options) {
     };
     recorder.current = rec;
     rec.start();
-    setLeft(LIMIT_SECONDS);
+    setLeft(limit);
     setState("recording");
   }
 
-  return { state, left, toggle, meter };
+  return { state, left: clock(left * 1000), toggle, meter };
 }

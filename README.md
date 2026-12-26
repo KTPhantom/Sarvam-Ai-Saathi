@@ -2,7 +2,7 @@
 
 **Don't be a parrot. Teach one.**
 
-**[Try it live: sarvamaisaathi.vercel.app](https://sarvamaisaathi.vercel.app)** (Chrome, Edge or Safari, with a microphone. You can also type.)
+**[Try it live: sarvamaisaathi.vercel.app](https://sarvamaisaathi.vercel.app)** (Best with a microphone. You can also type.)
 
 ![The Saathi home screen: a green parrot next to the words "Don't be a parrot. Teach one."](docs/home.jpg)
 
@@ -46,8 +46,10 @@ The look comes from Indian matchbox labels and truck art: flat inks, sunbursts, 
 
 | Product | Use |
 |---|---|
-| Saaras (`saaras:v4`) | Turns spoken doubts and explanations into text, mixed with English the way students talk |
+| Saaras (`saaras:v4`) | Turns spoken doubts into text, mixed with English the way students talk |
+| Dictate | Writes down explanations of up to 3 minutes. It drops the "umm"s and keeps the mistakes, because they get marked |
 | Sarvam 105B | Writes the question, the hints and the replies to doubts |
+| Token Factory (`deepseekv4.1-flash-1214`) | Takes over if Sarvam 105B fails, and writes the second try when a question does not pass the fact check |
 | Sarvam Prism | Marks the explanation, checks each plan for false claims, and stops the tutor giving the answer away |
 | Bulbul (`bulbul:v4-flash`) | The partner's voice in every language |
 | Document AI | Reads a photo of a book page into notes |
@@ -85,9 +87,9 @@ npm run typecheck
 
 Every API call costs Sarvam credits, so `lib/limit.ts` caps each visitor per 10 minutes:
 
-| Plans | Photos | Doubts | Checks | Recordings | Spoken lines | Translations |
-|---|---|---|---|---|---|---|
-| 12 | 8 | 40 | 40 | 60 | 90 | 20 |
+| Plans | Photos | Doubts | Checks | Short recordings | Explanations | Spoken lines | Translations |
+|---|---|---|---|---|---|---|---|
+| 12 | 8 | 40 | 40 | 60 | 40 | 90 | 20 |
 
 It also stops after `DAILY_LIMIT` calls in a day (3000 by default). These counts live in memory, so each server instance keeps its own and a restart clears them. The firewall rule in step 4 covers that gap.
 
@@ -95,7 +97,7 @@ It also stops after `DAILY_LIMIT` calls in a day (3000 by default). These counts
 
 - `app/study/`: the three screens, the voice and the recorder
 - `app/study/parrot.ts`: the 3D parrot
-- `app/api/`: `plan`, `read`, `doubt`, `coach`, `stt`, `tts`, `translate`
+- `app/api/`: `plan`, `read`, `doubt`, `coach`, `stt`, `dictate`, `tts`, `translate`
 - `lib/grade.ts`: every question put to Prism
 - `lib/score.ts`: threshold, passing and reveal rules
 - `lib/presence.ts`: when the partner may speak
@@ -111,6 +113,6 @@ It also stops after `DAILY_LIMIT` calls in a day (3000 by default). These counts
 - The 0.6 marking threshold was picked on 20 hand-labelled answers (2 mistakes in 60 marks), so treat it as a starting point.
 - The spoken lines were checked by translating them back to English, not yet by native speakers of every language.
 - Photos go to Sarvam, which may keep them for up to 45 days.
-- One recording is at most 29 seconds. Several can be added to one answer.
+- A spoken doubt is at most 29 seconds, and an explanation 3 minutes. Several recordings can be added to one answer.
 - History lives in one browser. There are no accounts.
 - Visitors on one network share an address, so they share its rate limits. A whole classroom on one Wi-Fi may reach them.

@@ -89,7 +89,7 @@ export default function Call({ session, voice, finishedSessions, onListening, on
   }, [source, endsAt, plan, language, say]);
 
   const status = listening
-    ? `Listening, ${recorder.left} seconds left. Tap to stop.`
+    ? `Listening, ${recorder.left} left. Tap to stop.`
     : talking
       ? "One moment…"
       : "Stuck? Tap and ask me.";

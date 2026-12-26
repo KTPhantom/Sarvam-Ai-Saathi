@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { htmlLang } from "../../lib/languages";
-import { MAX_ATTEMPTS } from "../../lib/score";
+import { MAX_ANSWER, MAX_ATTEMPTS } from "../../lib/score";
 import Chillies from "./Chillies";
 import { call, type Reply, type Session } from "./client";
 import { Check, Speaker } from "./icons";
@@ -32,11 +32,12 @@ export default function TeachBack({ session, voice, onListening, onProgress, onD
 
   const recorder = useRecorder({
     language,
+    topic: session.topic,
     onStart: () => {
       setError("");
       voice.hush();
     },
-    onText: (text) => setAnswer((old) => (old.trim() ? `${old.trim()} ${text}` : text).slice(0, 1500)),
+    onText: (text) => setAnswer((old) => (old.trim() ? `${old.trim()} ${text}` : text).slice(0, MAX_ANSWER)),
     onError: setError,
   });
 
@@ -94,7 +95,7 @@ export default function TeachBack({ session, voice, onListening, onProgress, onD
   const lang = htmlLang(language);
   const status =
     recorder.state === "recording"
-      ? `Listening, ${recorder.left} seconds left. Tap to stop.`
+      ? `Listening, ${recorder.left} left. Tap to stop.`
       : recorder.state === "writing"
         ? "Writing down what you said…"
         : checking
@@ -170,7 +171,7 @@ export default function TeachBack({ session, voice, onListening, onProgress, onD
               id="answer"
               rows={3}
               value={answer}
-              maxLength={1500}
+              maxLength={MAX_ANSWER}
               disabled={locked}
               placeholder="Or type here. You can fix the transcript before sending."
               onChange={(e) => setAnswer(e.target.value)}

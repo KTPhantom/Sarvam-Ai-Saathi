@@ -1,4 +1,6 @@
 export const MAX_ATTEMPTS = 4;
+/** Characters in one answer. Three minutes of speech fit. */
+export const MAX_ANSWER = 4000;
 /** How sure the grader must be before an idea counts. Picked from a small labelled set. */
 export const SURE = 0.6;
 
