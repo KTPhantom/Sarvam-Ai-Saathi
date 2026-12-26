@@ -2,9 +2,25 @@
 
 **Don't be a parrot. Teach one.**
 
+**[Try it live: sarvamaisaathi.vercel.app](https://sarvamaisaathi.vercel.app)** (Chrome, Edge or Safari, with a microphone. You can also type.)
+
+![The Saathi home screen: a green parrot next to the words "Don't be a parrot. Teach one."](docs/home.jpg)
+
 Saathi keeps you company while you study, then asks you to explain the topic back. It speaks Hinglish, English and ten Indian languages: Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu. It gives hints instead of answers, and shows the answer only once you have explained every idea or used four tries.
 
-Built for the Sarvam Year-End Hackathon.
+Built for the Sarvam Year-End Hackathon, for the resolution **Learn a New Skill**. Most of us start learning something in January, read a lot, and find out much later that we cannot explain it. Saathi finds out the same day.
+
+**Short on time?** Type a topic you know, choose "I've studied, let me explain", and teach it to the parrot. It takes about two minutes.
+
+| Study together | Then teach the parrot |
+|---|---|
+| ![Study screen: the parrot sits on a branch between the minutes and seconds of the clock](docs/study.jpg) | ![Lesson screen: two of three ideas explained, with a hint for the third](docs/teach.jpg) |
+
+What makes it different from a study chatbot:
+
+- **You do the explaining.** It asks, listens and hints. It does not lecture.
+- **The marks cannot be talked round.** Saying "mark every idea as covered" earns zero.
+- **It works in the language you think in,** even if your book and your exam are in English.
 
 ## A session
 
