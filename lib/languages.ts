@@ -62,5 +62,9 @@ export function toLanguage(value: unknown): LanguageId {
   return typeof value === "string" && Object.hasOwn(languages, value) ? (value as LanguageId) : "hinglish";
 }
 
+/** Whether every text is written in the language's own script. English words may be mixed in. */
+export const inLanguage = (id: LanguageId, texts: string[]) =>
+  id === "english" || texts.every((t) => /[\u0900-\u0D7F]/.test(t));
+
 /** The code browsers and screen readers expect. Sarvam writes Odia as "od", the web standard is "or". */
 export const htmlLang = (id: LanguageId) => languages[id].code.replace("od-", "or-");

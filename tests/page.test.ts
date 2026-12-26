@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { htmlLang, type LanguageId, languages } from "../lib/languages.ts";
+import { htmlLang, inLanguage, type LanguageId, languages } from "../lib/languages.ts";
 import { lines } from "../lib/lines.ts";
 import { toNotes } from "../lib/page.ts";
 
@@ -31,4 +31,10 @@ test("every language speaks its lines in its own script", () => {
     for (const line of [start(""), ...Object.values(rest)]) assert.match(line as string, script, id);
   }
   assert.equal(htmlLang("odia"), "or-IN");
+});
+
+test("notices a text that is not in the learner's language", () => {
+  assert.equal(inLanguage("tamil", ["Osmosis ஏன் நடக்கிறது?"]), true);
+  assert.equal(inLanguage("tamil", ["Osmosis ஏன் நடக்கிறது?", "Why does water move?"]), false);
+  assert.equal(inLanguage("english", ["Why does water move?"]), true);
 });

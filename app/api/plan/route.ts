@@ -1,5 +1,5 @@
 import { grade, sound } from "../../../lib/grade";
-import { languages, toLanguage } from "../../../lib/languages";
+import { inLanguage, languages, toLanguage } from "../../../lib/languages";
 import { limited } from "../../../lib/limit";
 import { lines } from "../../../lib/lines";
 import { ask, BACKUP, failure, WRITER } from "../../../lib/sarvam";
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       `Write everything in ${languages[language].style}. Avoid gendered verb forms for the learner.`,
     ].join("\n");
 
-    // A plan is only fair if it is true and its own answer would earn every mark.
+    // A plan is only fair if it is true, in the learner's language, and its own answer would earn every mark.
     const attempt = async (models: [string, string]) => {
       const plan = await ask(
         system,
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
         grade(plan.question, plan.answer, ideas),
         sound({ topic, notes, ...plan }),
       ]);
-      return { ...plan, points: isSound ? earned.map((n) => ideas[n - 1]) : [] };
+      return { ...plan, points: isSound && inLanguage(language, [plan.question, ...ideas, plan.answer]) ? earned.map((n) => ideas[n - 1]) : [] };
     };
     let plan = await attempt([WRITER, BACKUP]);
     if (plan.points.length < 3) {

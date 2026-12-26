@@ -37,7 +37,9 @@ export async function ask<K extends string>(
   models: [string, string] = [WRITER, BACKUP],
 ): Promise<Record<K, string>> {
   const attempt = async (model: string) => {
-    const data = await sarvam<{ choices: { message: { content: string | null } }[] }>("/v2/chat/completions", {
+    const data = await sarvam<{ choices: { message: { content: string | null } }[] }>(
+      // On /v2, Sarvam 105B often answers in English whatever language it is asked for. The open models are only on /v2.
+      model === WRITER ? "/v1/chat/completions" : "/v2/chat/completions", {
       model,
       // Each model has its own way to turn thinking off.
       reasoning_effort: model === WRITER ? null : "none",
