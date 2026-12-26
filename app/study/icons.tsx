@@ -15,6 +15,13 @@ export const Mic = () => (
   </svg>
 );
 
+export const Camera = () => (
+  <svg {...icon}>
+    <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </svg>
+);
+
 export const Stop = () => (
   <svg {...icon}>
     <rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" />

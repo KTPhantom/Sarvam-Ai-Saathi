@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { htmlLang } from "../../lib/languages";
 import { clock, shouldSpeakHalfway, shouldWelcome } from "../../lib/presence";
 import Caption from "./Caption";
 import { call, type Session } from "./client";
@@ -110,7 +111,7 @@ export default function Call({ session, voice, finishedSessions, onListening, on
         <Digits value={sec} />
       </div>
       <div className="desk">
-        <Caption line={voice.line} />
+        <Caption line={voice.line} lang={htmlLang(language)} />
         <Speak recorder={recorder} label="Ask a doubt" busy={thinking}>
           {status}
         </Speak>

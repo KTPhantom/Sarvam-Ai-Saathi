@@ -2,18 +2,19 @@ import { parseObject, text } from "./score";
 
 const BASE = "https://api.sarvam.ai";
 
-export async function sarvam<T>(path: string, body: FormData | object): Promise<T> {
+/** Sends the body if there is one, and reads otherwise. */
+export async function sarvam<T>(path: string, body?: FormData | object): Promise<T> {
   const key = process.env.SARVAM_API_KEY;
   if (!key) throw new Error("SARVAM_API_KEY is not set");
 
   const isForm = body instanceof FormData;
   const res = await fetch(BASE + path, {
-    method: "POST",
+    method: body ? "POST" : "GET",
     headers: {
       "api-subscription-key": key,
-      ...(isForm ? {} : { "Content-Type": "application/json" }),
+      ...(body && !isForm ? { "Content-Type": "application/json" } : {}),
     },
-    body: isForm ? body : JSON.stringify(body),
+    body: isForm ? body : body && JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
 

@@ -2,8 +2,9 @@ import { languages, toLanguage } from "../../../lib/languages";
 import { limited } from "../../../lib/limit";
 import { failure, sarvam } from "../../../lib/sarvam";
 
-// Bulbul v4 Pro takes at most 500 characters, emotion tag included.
-const PRO_LIMIT = 500;
+const PUBLIC_MODEL = "bulbul:v4-flash";
+// The preview model takes at most 500 characters, emotion tag included.
+const PREVIEW_LIMIT = 500;
 const tags: Record<string, string> = { whisper: "<whisper>", happy: "<happy>" };
 
 export async function POST(request: Request) {
@@ -16,26 +17,27 @@ export async function POST(request: Request) {
       return Response.json({ error: "Nothing to speak." }, { status: 400 });
     }
 
-    const { tts, voice, softVoice } = languages[toLanguage(language)];
+    const { code, voice, softVoice, publicVoice } = languages[toLanguage(language)];
     const speak = (model: string, input: string) =>
       sarvam<{ audios: string[] }>("/text-to-speech", {
         text: input,
-        language_code: tts,
+        language_code: code,
         model,
         speaker: mood === "whisper" ? softVoice : voice,
         output_audio_codec: "mp3",
       });
-    // Flash reads tags aloud, so only Pro gets one.
-    const flash = () => speak("bulbul:v4-flash", text);
+    // The public model reads tags aloud, so it gets the plain text.
+    const plain = () => speak(PUBLIC_MODEL, text);
 
     const tagged = (tags[mood] ?? "") + text;
+    const preview = process.env.BULBUL_MODEL;
     const data =
-      tagged.length > PRO_LIMIT
-        ? await flash()
-        : await speak("bulbul:v4-pro", tagged).catch((error) => {
-            // Pro is limited access; keys without it still get a voice.
+      !preview || publicVoice || tagged.length > PREVIEW_LIMIT
+        ? await plain()
+        : await speak(preview, tagged).catch((error) => {
+            // Preview access can end; the partner still needs a voice.
             console.warn(error);
-            return flash();
+            return plain();
           });
 
     return Response.json({ audio: `data:audio/mpeg;base64,${data.audios[0]}` });

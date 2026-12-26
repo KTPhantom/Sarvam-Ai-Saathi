@@ -9,6 +9,7 @@
   --paper-deep: #f7e2b6;
   --ink: #1d130d;
   --soft: #6a4c37;
+  --text: var(--font-anek), var(--font-bangla), var(--font-gujarati), var(--font-gurmukhi), var(--font-kannada), var(--font-malayalam), var(--font-odia), var(--font-tamil), var(--font-telugu), system-ui, sans-serif;
   --gap: clamp(1.1rem, 4vw, 3.5rem);
   --band: 14px;
   /* Truck-art zigzag */
@@ -21,7 +22,7 @@ body {
   margin: 0;
   background: var(--marigold);
   color: var(--ink);
-  font-family: var(--font-anek), system-ui, sans-serif;
+  font-family: var(--text);
   font-size: 1.0625rem;
   line-height: 1.5;
 }
@@ -35,8 +36,8 @@ body {
 header { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem var(--gap) 0; }
 .brand { margin: 0; font-weight: 700; font-size: 1.15rem; display: flex; align-items: baseline; gap: 0.55rem; }
 .brand span { font-size: 2.2rem; line-height: 1; font-weight: 800; color: var(--vermilion); }
-.controls { display: flex; align-items: center; gap: 0.4rem; }
-.controls label { display: flex; align-items: center; gap: 0.5rem; }
+.controls { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.controls label { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 footer { padding: 0.8rem var(--gap); font-size: 0.95rem; }
 
 h1, h2 { margin: 0; text-wrap: balance; }
@@ -54,7 +55,8 @@ button svg { width: 1.3rem; height: 1.3rem; flex: none; position: relative; top:
 .primary { background: var(--vermilion); color: #fff; font-size: 1.3rem; min-height: 60px; padding-inline: 2rem; }
 .primary:hover:not(:disabled) { background: #b52310; }
 .primary:disabled { background: var(--paper-deep); color: var(--soft); }
-select { min-height: 44px; padding: 0.45rem 0.7rem 0.2rem; border: 2px solid var(--ink); border-radius: 99px; background: var(--paper); font-weight: 600; }
+/* System letters here, or the menu would download the font of every script. */
+select { font-family: var(--font-anek), system-ui, sans-serif; min-width: 0; max-width: 100%; text-overflow: ellipsis; min-height: 44px; padding: 0.45rem 0.7rem 0.2rem; border: 2px solid var(--ink); border-radius: 99px; background: var(--paper); font-weight: 600; }
 textarea { width: 100%; display: block; resize: vertical; padding: 0.8rem 1rem; background: #fff; border: 2px solid var(--ink); border-radius: 16px; }
 ::placeholder { color: var(--soft); opacity: 0.75; }
 .error { color: var(--vermilion); font-weight: 650; }
@@ -86,6 +88,12 @@ textarea { width: 100%; display: block; resize: vertical; padding: 0.8rem 1rem; 
 summary { cursor: pointer; min-height: 48px; display: list-item; align-content: center; padding-top: 0.2rem; font-weight: 600; width: fit-content; }
 details[open] { flex: 1 1 100%; }
 details label { display: block; margin-bottom: 0.4rem; }
+details .photo { position: relative; display: inline-flex; align-items: center; gap: 0.6rem; min-height: 48px; margin: 0.3rem 0; padding: 0.5rem 1.3rem 0.3rem; border-radius: 99px; background: var(--bottle); color: var(--paper); font-weight: 650; cursor: pointer; }
+.photo:has(:disabled) { opacity: 0.7; cursor: default; }
+.photo:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+.photo input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: inherit; }
+.photo svg { width: 1.4rem; height: 1.4rem; }
+.fine { margin: 0.2rem 0 0.9rem; color: var(--soft); font-size: 0.95rem; }
 .due { margin-top: 1.4rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.2rem; }
 .due h2 { font-size: 1.35rem; color: var(--bottle); }
 .due ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
@@ -149,7 +157,7 @@ main.call .topic { margin: 0.4rem var(--gap) 0; font-size: 1.3rem; font-weight: 
 .ask { position: relative; background: #fff; border-radius: 28px; padding: 1.4rem 1.6rem 0.8rem; }
 .ask::before { content: ""; position: absolute; left: -26px; top: 3.2rem; border: 14px solid transparent; border-right-color: #fff; border-left-width: 0; border-right-width: 28px; }
 .page .topic { margin: 0; color: var(--rani); font-weight: 700; overflow-wrap: anywhere; }
-h1.question { font: 750 clamp(1.55rem, 2.5vw, 2.3rem)/1.25 var(--font-anek); font-stretch: 88%; margin: 0.2rem 0 0.4rem; }
+h1.question { font: 750 clamp(1.55rem, 2.5vw, 2.3rem)/1.25 var(--text); font-stretch: 88%; margin: 0.2rem 0 0.4rem; }
 .ask .quiet { margin-left: -0.8rem; }
 .turns { list-style: none; padding: 0; margin: 1rem 0 0; }
 .turns li { padding: 0.6rem 0; font-size: 1.12rem; }

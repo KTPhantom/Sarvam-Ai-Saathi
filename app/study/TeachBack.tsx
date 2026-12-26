@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { htmlLang } from "../../lib/languages";
 import { MAX_ATTEMPTS } from "../../lib/score";
 import Chillies from "./Chillies";
 import { call, type Reply, type Session } from "./client";
@@ -25,6 +26,9 @@ export default function TeachBack({ session, voice, onListening, onProgress, onD
   const [turns, setTurns] = useState<Turn[]>([]);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
+  const [english, setEnglish] = useState<string[]>([]);
+  const [inEnglish, setInEnglish] = useState(false);
+  const [translating, setTranslating] = useState(false);
 
   const recorder = useRecorder({
     language,
@@ -68,6 +72,26 @@ export default function TeachBack({ session, voice, onListening, onProgress, onD
     }
   }
 
+  async function toggleEnglish() {
+    if (inEnglish || english.length) return setInEnglish(!inEnglish);
+    if (!last) return;
+    setError("");
+    setTranslating(true);
+    try {
+      const { texts } = await call<{ texts: string[] }>("/api/translate", {
+        texts: [last.answer, ...last.points],
+        language,
+      });
+      setEnglish(texts);
+      setInEnglish(true);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setTranslating(false);
+    }
+  }
+
+  const lang = htmlLang(language);
   const status =
     recorder.state === "recording"
       ? `Listening, ${recorder.left} seconds left. Tap to stop.`
@@ -86,13 +110,13 @@ export default function TeachBack({ session, voice, onListening, onProgress, onD
       <div className="page">
         <div className="ask">
           <p className="topic">{session.topic}</p>
-          <h1 className="question">{plan.question}</h1>
+          <h1 className="question" lang={lang}>{plan.question}</h1>
           <button className="quiet" disabled={locked} onClick={() => voice.say(plan.question, language)}>
             <Speaker /> Hear the question
           </button>
         </div>
 
-        <ol className="turns" aria-live="polite">
+        <ol className="turns" aria-live="polite" lang={lang}>
           {turns.map(({ said, reply }, i) => (
             <motion.li key={i} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
               <p className="said">{said}</p>
@@ -105,7 +129,7 @@ export default function TeachBack({ session, voice, onListening, onProgress, onD
         {done ? (
           <motion.section className="verdict" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
             <h2>{last.passed ? "I get it now. You explained all of it." : "Here is the rest of it."}</h2>
-            <p>{last.answer}</p>
+            <p lang={inEnglish ? "en" : lang}>{inEnglish ? english[0] : last.answer}</p>
             <ul className="ideas">
               {last.points.map((point, i) => {
                 const mine = covered.includes(i + 1);
@@ -119,7 +143,7 @@ export default function TeachBack({ session, voice, onListening, onProgress, onD
                   >
                     {mine && <Check />}
                     <span>
-                      {point} <em>{mine ? "You explained this" : "Shown to you"}</em>
+                      <span lang={inEnglish ? "en" : lang}>{inEnglish ? english[i + 1] : point}</span> <em>{mine ? "You explained this" : "Shown to you"}</em>
                     </span>
                   </motion.li>
                 );
@@ -129,6 +153,11 @@ export default function TeachBack({ session, voice, onListening, onProgress, onD
               <button className="primary" onClick={onLeave}>
                 Finish
               </button>
+              {language !== "english" && (
+                <button className="quiet" disabled={translating} onClick={toggleEnglish}>
+                  {translating ? "Translating…" : inEnglish ? "Show it in my language" : "Exam in English? See it in English"}
+                </button>
+              )}
             </div>
           </motion.section>
         ) : (

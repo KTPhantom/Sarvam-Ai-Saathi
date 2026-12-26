@@ -5,7 +5,7 @@ const DAY_MS = 24 * 60 * 60_000;
  * Calls one visitor may make in ten minutes. A full session needs about 1 plan, 5 doubts,
  * 4 checks, 10 recordings and 15 spoken lines, so a few people sharing one network still fit.
  */
-export const LIMITS = { plan: 12, doubt: 40, coach: 40, stt: 60, tts: 90 };
+export const LIMITS = { plan: 12, read: 8, doubt: 40, coach: 40, stt: 60, tts: 90, translate: 20 };
 export type Limited = keyof typeof LIMITS;
 
 type Count = { used: number; endsAt: number };

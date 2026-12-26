@@ -1,7 +1,9 @@
 import { motion } from "motion/react";
-import { type FormEvent, useState } from "react";
+import { type ChangeEvent, type FormEvent, useState } from "react";
 import type { Entry } from "../../lib/history";
 import type { Source } from "../../lib/presence";
+import { call, shrink } from "./client";
+import { Camera } from "./icons";
 import Segmented from "./Segmented";
 
 export type Choice = { topic: string; notes: string; minutes: number; source: Source };
@@ -31,6 +33,29 @@ export default function Setup({ due, busy, error, onStart }: Props) {
   const [notes, setNotes] = useState("");
   const [minutes, setMinutes] = useState(25);
   const [source, setSource] = useState<Source>("paper");
+
+  const [reading, setReading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const locked = busy || reading;
+
+  async function addPhoto(e: ChangeEvent<HTMLInputElement>) {
+    const photo = e.target.files?.[0];
+    e.target.value = ""; // So the same photo can be chosen again.
+    if (!photo) return;
+    setPhotoError("");
+    setReading(true);
+    try {
+      const form = new FormData();
+      form.append("photo", await shrink(photo));
+      const page = await call<{ title: string; text: string }>("/api/read", form);
+      setNotes((old) => [old.trim(), page.text].filter(Boolean).join("\n\n").slice(0, 6000));
+      setTopic((old) => old || page.title);
+    } catch (error) {
+      setPhotoError((error as Error).message);
+    } finally {
+      setReading(false);
+    }
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -72,26 +97,36 @@ export default function Setup({ due, busy, error, onStart }: Props) {
           </div>
 
           <div className="actions">
-            <button className="primary" disabled={busy}>
+            <button className="primary" disabled={locked}>
               {busy ? "Coming…" : "Study with me"}
             </button>
             <button
               type="button"
               className="quiet"
-              disabled={busy}
+              disabled={locked}
               onClick={(e) => e.currentTarget.form?.reportValidity() && onStart({ topic, notes, minutes: 0, source })}
             >
               I&apos;ve studied, let me explain
             </button>
             <details>
-              <summary>Add my own notes</summary>
-              <label htmlFor="notes">Saathi will check your explanation against these</label>
+              <summary>Add my book page or notes</summary>
+              <label className="photo">
+                <input type="file" accept="image/*" disabled={locked} onChange={addPhoto} />
+                <Camera /> <span role="status">{reading ? "Reading your page…" : "Photo of a page"}</span>
+              </label>
+              <p className="fine">Sarvam AI reads the photo and may keep it for up to 45 days, so leave out anything private.</p>
+              {photoError && (
+                <p className="error" role="alert">
+                  {photoError}
+                </p>
+              )}
+              <label htmlFor="notes">Saathi will check your explanation against this</label>
               <textarea
                 id="notes"
                 rows={4}
                 value={notes}
                 maxLength={6000}
-                disabled={busy}
+                disabled={locked}
                 onChange={(e) => setNotes(e.target.value)}
               />
             </details>

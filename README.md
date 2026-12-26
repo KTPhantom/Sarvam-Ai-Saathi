@@ -2,16 +2,17 @@
 
 **Don't be a parrot. Teach one.**
 
-Saathi keeps you company while you study, then asks you to explain the topic back. It speaks Hinglish, Hindi and English. It gives hints instead of answers, and shows the answer only once you have explained every idea or used four tries.
+Saathi keeps you company while you study, then asks you to explain the topic back. It speaks Hinglish, English and ten Indian languages: Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu. It gives hints instead of answers, and shows the answer only once you have explained every idea or used four tries.
 
 Built for the Sarvam Year-End Hackathon.
 
 ## A session
 
-1. Say what you are studying, for how long, and paste notes if you have them.
+1. Say what you are studying and for how long. Add a photo of your book page, or paste notes, and the questions will come from it.
 2. Study. Your partner stays mostly quiet: one line at the start, one whisper at halfway, one line if you wander off and come back. Tap the mic to ask about a doubt.
 3. When time is up, close the book and explain the topic aloud.
 4. Each idea is marked "You explained this" or "Shown to you". Unfinished topics come back on the home screen.
+5. If your exam is in English, switch the finished answer to English.
 
 The halfway whisper stops after five sessions. The aim is to need it less.
 
@@ -29,10 +30,12 @@ The look comes from Indian matchbox labels and truck art: flat inks, sunbursts, 
 
 | Product | Use |
 |---|---|
-| Saaras (`saaras:v4`) | Turns spoken doubts and explanations into text, with code-mixed output for Hinglish |
+| Saaras (`saaras:v4`) | Turns spoken doubts and explanations into text, mixed with English the way students talk |
 | Sarvam 105B | Writes the question, the hints and the replies to doubts |
 | Sarvam Prism | Marks the explanation, checks each plan for false claims, and stops the tutor giving the answer away |
-| Bulbul (`bulbul:v4-pro`, falling back to `v4-flash`) | The partner's voice: whispers while you study, sounds happy when you pass |
+| Bulbul (`bulbul:v4-flash`) | The partner's voice in every language |
+| Document AI | Reads a photo of a book page into notes |
+| Sarvam Translate (`sarvam-translate:v1`) | Puts the finished answer into formal English, for exams |
 
 ## Why the marks can be trusted
 
@@ -58,7 +61,7 @@ npm run typecheck
 ## Deploy on Vercel
 
 1. Import this repository at [vercel.com/new](https://vercel.com/new).
-2. Add the environment variable `SARVAM_API_KEY`. `DAILY_LIMIT` is optional.
+2. Add the environment variable `SARVAM_API_KEY`. `DAILY_LIMIT` and `BULBUL_MODEL` are optional: see `.env.example`.
 3. Deploy, then open the link on a phone and allow the microphone.
 4. In the project, open **Firewall → Configure → New Rule**. If the request path starts with `/api/`, rate limit by IP address: 200 requests per 10 minutes. Save, review and publish.
 
@@ -66,9 +69,9 @@ npm run typecheck
 
 Every API call costs Sarvam credits, so `lib/limit.ts` caps each visitor per 10 minutes:
 
-| Plans | Doubts | Checks | Recordings | Spoken lines |
-|---|---|---|---|---|
-| 12 | 40 | 40 | 60 | 90 |
+| Plans | Photos | Doubts | Checks | Recordings | Spoken lines | Translations |
+|---|---|---|---|---|---|---|
+| 12 | 8 | 40 | 40 | 60 | 90 | 20 |
 
 It also stops after `DAILY_LIMIT` calls in a day (3000 by default). These counts live in memory, so each server instance keeps its own and a restart clears them. The firewall rule in step 4 covers that gap.
 
@@ -76,11 +79,13 @@ It also stops after `DAILY_LIMIT` calls in a day (3000 by default). These counts
 
 - `app/study/`: the three screens, the voice and the recorder
 - `app/study/parrot.ts`: the 3D parrot
-- `app/api/`: `plan`, `doubt`, `coach`, `stt`, `tts`
+- `app/api/`: `plan`, `read`, `doubt`, `coach`, `stt`, `tts`, `translate`
 - `lib/grade.ts`: every question put to Prism
 - `lib/score.ts`: threshold, passing and reveal rules
 - `lib/presence.ts`: when the partner may speak
+- `lib/languages.ts`: the voice, speech code and writing style of each language
 - `lib/lines.ts`: what it says during a session
+- `lib/page.ts`: turns a scanned page into notes
 - `lib/limit.ts`: how many calls each visitor may make
 - `lib/vault.ts`: encrypts the answer key, because the browser carries it between requests
 
@@ -88,6 +93,8 @@ It also stops after `DAILY_LIMIT` calls in a day (3000 by default). These counts
 
 - The question and ideas are generated. The fact check catches many errors, not all. Paste notes for anything that matters.
 - The 0.6 marking threshold was picked on 20 hand-labelled answers (2 mistakes in 60 marks), so treat it as a starting point.
+- The spoken lines were checked by translating them back to English, not yet by native speakers of every language.
+- Photos go to Sarvam, which may keep them for up to 45 days.
 - One recording is at most 29 seconds. Several can be added to one answer.
 - History lives in one browser. There are no accounts.
 - Visitors on one network share an address, so they share its rate limits. A whole classroom on one Wi-Fi may reach them.

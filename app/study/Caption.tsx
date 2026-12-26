@@ -1,9 +1,9 @@
 import { motion } from "motion/react";
 
 /** Shows a spoken line word by word. Screen readers get the whole sentence at once. */
-export default function Caption({ line }: { line: string }) {
+export default function Caption({ line, lang }: { line: string; lang: string }) {
   return (
-    <div className="caption">
+    <div className="caption" lang={lang}>
       <p className="sr" aria-live="polite">
         {line}
       </p>

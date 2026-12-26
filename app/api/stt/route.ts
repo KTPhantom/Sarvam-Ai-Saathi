@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     form.append("file", new Blob([await audio.arrayBuffer()], { type }), `answer.${type.split("/")[1]}`);
     form.append("model", "saaras:v4");
     form.append("mode", language.mode);
-    form.append("language_code", language.stt);
+    form.append("language_code", language.code);
 
     const data = await sarvam<{ transcript: string }>("/speech-to-text", form);
     return Response.json({ transcript: data.transcript });
